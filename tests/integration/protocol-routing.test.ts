@@ -1,7 +1,7 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { createHarborApp } from '../../apps/gateway/src/app.js';
+import { bootstrapDemoAccess, createHarborApp } from '../../apps/gateway/src/app.js';
 import type { HarborConfig } from '@mcp-harbor/config';
 import { connectHarborClient, listenPort, startFixtureBundle } from './helpers.js';
 
@@ -12,6 +12,7 @@ describe('protocol routing (integration)', () => {
   let fixtures: Awaited<ReturnType<typeof startFixtureBundle>>;
   let harbor: Awaited<ReturnType<typeof createHarborApp>>;
   let harborUrl: string;
+  let clientKey: string;
 
   beforeAll(async () => {
     fixtures = await startFixtureBundle();
@@ -70,6 +71,7 @@ describe('protocol routing (integration)', () => {
     harbor = await createHarborApp(config);
     const discovery = await harbor.refresh();
     expect(discovery.ok).toBe(true);
+    clientKey = (await bootstrapDemoAccess(harbor.store)).clientKey;
     await harbor.app.listen({ host: '127.0.0.1', port });
     harborUrl = `http://127.0.0.1:${port}`;
   }, 60_000);
@@ -80,7 +82,7 @@ describe('protocol routing (integration)', () => {
   });
 
   it('discovers and calls tools from two HTTP fixtures through one endpoint', async () => {
-    const session = await connectHarborClient(harborUrl);
+    const session = await connectHarborClient(harborUrl, clientKey);
     try {
       const listed = await session.client.listTools();
       const names = listed.tools.map((tool) => tool.name).sort();
@@ -112,7 +114,7 @@ describe('protocol routing (integration)', () => {
   }, 60_000);
 
   it('handles concurrent calls', async () => {
-    const session = await connectHarborClient(harborUrl);
+    const session = await connectHarborClient(harborUrl, clientKey);
     try {
       const results = await Promise.all(
         Array.from({ length: 8 }, (_, index) =>
@@ -130,7 +132,7 @@ describe('protocol routing (integration)', () => {
   }, 30_000);
 
   it('rejects unknown tools and preserves tool errors', async () => {
-    const session = await connectHarborClient(harborUrl);
+    const session = await connectHarborClient(harborUrl, clientKey);
     try {
       await expect(
         session.client.callTool({
@@ -148,7 +150,7 @@ describe('protocol routing (integration)', () => {
   }, 30_000);
 
   it('times out slow upstream calls', async () => {
-    const session = await connectHarborClient(harborUrl);
+    const session = await connectHarborClient(harborUrl, clientKey);
     try {
       await expect(
         session.client.callTool({
@@ -175,7 +177,7 @@ describe('protocol routing (integration)', () => {
     await harbor.refresh(['down']);
 
     // Even if discovery fails, calling a stale/missing tool should error cleanly.
-    const session = await connectHarborClient(harborUrl);
+    const session = await connectHarborClient(harborUrl, clientKey);
     try {
       await expect(
         session.client.callTool({

@@ -6,32 +6,38 @@ Source of truth: `SPEC.md`.
 |---|---|
 | 1 Foundation | Done |
 | 2 Protocol core | Done |
-| 3 Control / security | Not started |
+| 3 Control / security | Done |
 | 4 Telemetry | Not started |
 | 5 Dashboard | Not started |
 | 6 Release | Not started |
 
-## Milestone 2
+## Milestone 3
 
-Downstream `/mcp` (Streamable HTTP), HTTP + stdio upstreams, discovery + pagination, stable aliases, routing, sessions, concurrency limits, timeouts/cancel, shutdown cleanup.
+- Operator login/logout/me (Argon2id, HttpOnly session cookie, CSRF on mutations, login throttle)
+- Client keys (create once, hashed at rest, Bearer on `/mcp`)
+- Default-deny policies; deny overrides allow; enforced on list + call
+- Denied calls do **not** acquire upstream connections
+- Server create + discover; stdio command allowlist; upstream URL allowlist/SSRF checks
+- AES-256-GCM secret storage (master key file)
+- Audit log (safe metadata only)
+- Session ownership bound to client key; revoke key closes sessions
 
-Tests: `pnpm test` — 21 passed (includes real MCP client hitting two fixtures through Harbor).
+### Tests
 
-### Notes
+`pnpm test` — policy/unit/crypto/session tests + fixture integrations with Bearer keys.
 
-- SDK: `@modelcontextprotocol/sdk@1.22.0`
-- Aliases are opaque keys (`slug_tool`); don’t parse them
-- `/mcp` is open on loopback for local use — **do not expose** until M3
-- CI builds packages before typecheck
+Gate: denied tool never increments upstream acquisition counter; secret round-trip + AAD; operator session revoke works.
 
-### Missing (later)
-
-Auth, keys, policy, telemetry UI, real dashboard.
-
-### Manual check
+### Manual
 
 ```bash
 make demo && make gateway
-# client → http://127.0.0.1:8080/mcp
-# echo_echo_text / calculator_add
+# copy printed client key
+# MCP client → http://127.0.0.1:8080/mcp with Authorization: Bearer …
 ```
+
+### Notes / limits
+
+- Security state is in-process memory (DB schema exists; durable sync still thin)
+- Traffic/metrics UI is Milestone 4–5
+- Change demo operator password; don’t expose beyond loopback without TLS + hardening

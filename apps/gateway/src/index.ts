@@ -1,5 +1,5 @@
 import { loadConfigFromEnv } from '@mcp-harbor/config';
-import { createHarborApp } from './app.js';
+import { bootstrapDemoAccess, createHarborApp } from './app.js';
 
 async function main() {
   const config = loadConfigFromEnv();
@@ -17,6 +17,21 @@ async function main() {
         'Initial discovery complete',
       );
     }
+  }
+
+  if (process.env.HARBOR_DEMO_BOOTSTRAP === 'true') {
+    const demo = await bootstrapDemoAccess(harbor.store, {
+      username: process.env.HARBOR_OPERATOR_USER ?? 'admin',
+      password: process.env.HARBOR_OPERATOR_PASSWORD ?? 'harbor-dev-change-me',
+      keyLabel: 'demo',
+    });
+    harbor.app.log.warn(
+      {
+        clientKey: demo.clientKey,
+        operator: demo.username,
+      },
+      'Demo bootstrap complete — client key printed once; change the operator password',
+    );
   }
 
   const address = await harbor.app.listen({

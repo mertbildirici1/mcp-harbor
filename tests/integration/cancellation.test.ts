@@ -1,12 +1,13 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { HarborConfig } from '@mcp-harbor/config';
-import { createHarborApp } from '../../apps/gateway/src/app.js';
+import { bootstrapDemoAccess, createHarborApp } from '../../apps/gateway/src/app.js';
 import { connectHarborClient, listenPort, startFixtureBundle } from './helpers.js';
 
 describe('cancellation (integration)', () => {
   let fixtures: Awaited<ReturnType<typeof startFixtureBundle>>;
   let harbor: Awaited<ReturnType<typeof createHarborApp>>;
   let harborUrl: string;
+  let clientKey: string;
 
   beforeAll(async () => {
     fixtures = await startFixtureBundle();
@@ -40,6 +41,7 @@ describe('cancellation (integration)', () => {
 
     harbor = await createHarborApp(config);
     expect((await harbor.refresh()).ok).toBe(true);
+    clientKey = (await bootstrapDemoAccess(harbor.store)).clientKey;
     await harbor.app.listen({ host: '127.0.0.1', port });
     harborUrl = `http://127.0.0.1:${port}`;
   }, 60_000);
@@ -50,7 +52,7 @@ describe('cancellation (integration)', () => {
   });
 
   it('cancels an in-flight slow tool call via AbortSignal', async () => {
-    const session = await connectHarborClient(harborUrl);
+    const session = await connectHarborClient(harborUrl, clientKey);
     try {
       const controller = new AbortController();
       const pending = session.client.callTool(

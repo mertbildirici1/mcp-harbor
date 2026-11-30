@@ -65,13 +65,22 @@ export async function startFixtureBundle(): Promise<{
   };
 }
 
-export async function connectHarborClient(harborUrl: string): Promise<{
+export async function connectHarborClient(
+  harborUrl: string,
+  clientKey: string,
+): Promise<{
   client: Client;
   transport: StreamableHTTPClientTransport;
   close: () => Promise<void>;
 }> {
   const client = new Client({ name: 'harbor-integration-client', version: '0.1.0' });
-  const transport = new StreamableHTTPClientTransport(new URL(`${harborUrl}/mcp`));
+  const transport = new StreamableHTTPClientTransport(new URL(`${harborUrl}/mcp`), {
+    requestInit: {
+      headers: {
+        Authorization: `Bearer ${clientKey}`,
+      },
+    },
+  });
   await client.connect(transport);
   return {
     client,

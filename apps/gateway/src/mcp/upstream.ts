@@ -2,26 +2,12 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import type { Transport } from '@modelcontextprotocol/sdk/shared/transport.js';
+import { assertSafeUpstreamUrl } from '../auth/ssrf.js';
 import type { RegisteredServer, UpstreamToolDescriptor } from '../registry/types.js';
 
 export interface UpstreamConnection {
   client: Client;
   close: () => Promise<void>;
-}
-
-function assertAllowedHttpUrl(url: string, allowedOrigins: string[]): void {
-  const parsed = new URL(url);
-  const origin = parsed.origin;
-  const ok = allowedOrigins.some((allowed) => {
-    try {
-      return new URL(allowed).origin === origin;
-    } catch {
-      return allowed === origin || url.startsWith(allowed);
-    }
-  });
-  if (!ok) {
-    throw new Error(`Upstream origin not allowlisted: ${origin}`);
-  }
 }
 
 export async function connectUpstream(
@@ -37,7 +23,7 @@ export async function connectUpstream(
     if (!server.url) {
       throw new Error(`Server ${server.slug} missing url`);
     }
-    assertAllowedHttpUrl(server.url, options.allowedUpstreamOrigins);
+    await assertSafeUpstreamUrl(server.url, options.allowedUpstreamOrigins);
     const transport = new StreamableHTTPClientTransport(
       new URL(server.url),
     ) as unknown as Transport;

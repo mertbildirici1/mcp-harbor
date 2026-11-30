@@ -28,6 +28,8 @@ gateway:
 	DATABASE_URL=postgres://harbor:harbor@127.0.0.1:5433/harbor \
 	HARBOR_LISTEN=127.0.0.1 \
 	HARBOR_PORT=8080 \
+	HARBOR_DEMO_BOOTSTRAP=true \
+	HARBOR_MASTER_KEY_PATH=./secrets/master.key \
 	HARBOR_ALLOWED_UPSTREAM_ORIGINS=http://127.0.0.1:8090,http://localhost:8090 \
 	HARBOR_BOOTSTRAP_SERVERS='[{"slug":"echo","transport":"streamable-http","url":"http://127.0.0.1:8090/mcp","timeoutMs":30000},{"slug":"calculator","transport":"streamable-http","url":"http://127.0.0.1:8090/calculator/mcp","timeoutMs":30000}]' \
 	$(PNPM) --filter @mcp-harbor/gateway dev

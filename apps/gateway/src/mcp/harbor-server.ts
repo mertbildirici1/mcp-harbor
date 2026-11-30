@@ -4,16 +4,19 @@ import {
   ListToolsRequestSchema,
   type CallToolResult,
 } from '@modelcontextprotocol/sdk/types.js';
+import type { SecurityStore } from '../auth/store.js';
+import { filterToolsByPolicy } from '../policy/engine.js';
 import type { ToolRegistry } from '../registry/registry.js';
 import type { ToolRouter } from './router.js';
 
 const DEFAULT_PAGE_SIZE = 50;
-const MAX_PAGE_SIZE = 200;
 
 export function createHarborMcpServer(deps: {
   registry: ToolRegistry;
   router: ToolRouter;
+  store: SecurityStore;
   sessionId: string;
+  clientKeyId: string;
 }): Server {
   const server = new Server(
     { name: 'mcp-harbor', version: '0.1.0' },
@@ -27,13 +30,17 @@ export function createHarborMcpServer(deps: {
   );
 
   server.setRequestHandler(ListToolsRequestSchema, async (request) => {
-    const tools = deps.registry.listEnabledTools();
+    const allowed = filterToolsByPolicy(
+      deps.registry.listEnabledTools(),
+      deps.store.listPolicies(),
+      deps.clientKeyId,
+    );
     const cursor = request.params?.cursor;
     const start = cursor ? Number.parseInt(cursor, 10) : 0;
     const safeStart = Number.isFinite(start) && start > 0 ? start : 0;
-    const page = tools.slice(safeStart, safeStart + DEFAULT_PAGE_SIZE);
+    const page = allowed.slice(safeStart, safeStart + DEFAULT_PAGE_SIZE);
     const nextIndex = safeStart + page.length;
-    const nextCursor = nextIndex < tools.length ? String(nextIndex) : undefined;
+    const nextCursor = nextIndex < allowed.length ? String(nextIndex) : undefined;
 
     return {
       tools: page.map((tool) => ({
@@ -54,13 +61,11 @@ export function createHarborMcpServer(deps: {
         ? { args: request.params.arguments as Record<string, unknown> }
         : {}),
       sessionId: deps.sessionId,
+      clientKeyId: deps.clientKeyId,
       signal: extra.signal,
     });
     return result as CallToolResult;
   });
-
-  // Bound advertised page size for future callers; unused by SDK today.
-  void MAX_PAGE_SIZE;
 
   return server;
 }

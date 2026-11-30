@@ -10,11 +10,13 @@
     "start": "node dist/index.js"
   },
   "dependencies": {
+    "@fastify/cookie": "^11.1.5",
     "@fastify/cors": "^10.0.1",
     "@mcp-harbor/config": "workspace:*",
     "@mcp-harbor/contracts": "workspace:*",
     "@mcp-harbor/db": "workspace:*",
     "@modelcontextprotocol/sdk": "1.22.0",
+    "argon2": "^0.45.2",
     "express": "4.21.2",
     "fastify": "^5.2.0",
     "zod": "^3.25.76"
