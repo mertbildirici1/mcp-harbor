@@ -1,4 +1,4 @@
-.PHONY: init up down demo test lint typecheck format migrate fixtures logs
+.PHONY: init up down demo test lint typecheck format migrate fixtures logs release-docs backup-smoke load-report screenshots
 
 PNPM ?= pnpm
 COMPOSE ?= docker compose
@@ -29,7 +29,7 @@ gateway:
 	HARBOR_LISTEN=127.0.0.1 \
 	HARBOR_PORT=8080 \
 	HARBOR_DEMO_BOOTSTRAP=true \
-	HARBOR_MASTER_KEY_PATH=./secrets/master.key \
+	HARBOR_MASTER_KEY_PATH=$(CURDIR)/secrets/master.key \
 	HARBOR_ALLOWED_UPSTREAM_ORIGINS=http://127.0.0.1:8090,http://localhost:8090 \
 	HARBOR_BOOTSTRAP_SERVERS='[{"slug":"echo","transport":"streamable-http","url":"http://127.0.0.1:8090/mcp","timeoutMs":30000},{"slug":"calculator","transport":"streamable-http","url":"http://127.0.0.1:8090/calculator/mcp","timeoutMs":30000}]' \
 	$(PNPM) --filter @mcp-harbor/gateway dev
@@ -82,3 +82,15 @@ format:
 
 logs:
 	$(COMPOSE) logs -f --tail=200
+
+backup-smoke:
+	DATABASE_URL=postgres://harbor:harbor@127.0.0.1:5433/harbor $(PNPM) exec node scripts/backup-restore-smoke.mjs
+
+load-report:
+	$(PNPM) exec node scripts/load-report.mjs
+
+screenshots:
+	$(PNPM) exec node scripts/capture-screenshots.mjs
+
+release-docs: backup-smoke load-report
+	@echo "Docs/scripts ready. Capture UI with: make screenshots (web+gateway up)"

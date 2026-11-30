@@ -1,0 +1,36 @@
+{
+  "title": "MCP Harbor load report",
+  "generatedAt": "2026-11-30T23:33:28.001Z",
+  "hardware": {
+    "platform": "darwin",
+    "arch": "arm64",
+    "node": "v22.17.0",
+    "cpus": 10,
+    "totalMemGb": 16
+  },
+  "methodology": {
+    "note": "SPEC \u00a714 targets are aspirational. When a key is set, samples are end-to-end call latency including upstream fixture time \u2014 not isolated gateway overhead.",
+    "target": "50 concurrent / 100 rps / P95 gateway overhead <25ms (not claimed)",
+    "iterations": 50,
+    "endpoint": "http://127.0.0.1:8080/mcp"
+  },
+  "healthz": {
+    "ok": true,
+    "status": 200,
+    "latencyMs": 17,
+    "body": {
+      "status": "ok",
+      "service": "mcp-harbor-gateway",
+      "version": "0.1.0",
+      "uptimeSeconds": 62
+    }
+  },
+  "toolCalls": {
+    "iterations": 50,
+    "errors": 0,
+    "p50Ms": 1.648,
+    "p95Ms": 3.515,
+    "p99Ms": 10.205,
+    "meanMs": 2
+  }
+}

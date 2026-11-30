@@ -9,7 +9,10 @@ RUN pnpm install --frozen-lockfile=false --filter @mcp-harbor/fixtures-runner...
 
 FROM deps AS runtime
 ENV NODE_ENV=production
-RUN useradd --create-home --uid 10001 harbor
+ENV COREPACK_ENABLE_NETWORK=0
+RUN useradd --create-home --uid 10001 harbor \
+  && pnpm --filter @mcp-harbor/fixtures-runner build
 USER harbor
 EXPOSE 8090
-CMD ["pnpm", "--filter", "@mcp-harbor/fixtures-runner", "start"]
+# Avoid Corepack network checks at container start.
+CMD ["node", "fixtures/runner/dist/index.js"]
