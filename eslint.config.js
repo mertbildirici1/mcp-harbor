@@ -10,6 +10,7 @@ export default [
       '**/.next/**',
       '**/coverage/**',
       'eslint.config.js',
+      '**/next-env.d.ts',
     ],
   },
   {
