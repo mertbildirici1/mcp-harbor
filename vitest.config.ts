@@ -7,8 +7,11 @@ export default defineConfig({
       'apps/**/src/**/*.test.ts',
       'fixtures/**/src/**/*.test.ts',
       'tests/unit/**/*.test.ts',
+      'tests/integration/**/*.test.ts',
     ],
     environment: 'node',
     globals: false,
+    testTimeout: 30_000,
+    hookTimeout: 60_000,
   },
 });

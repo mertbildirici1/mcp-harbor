@@ -40,21 +40,34 @@ export const HarborConfigSchema = z.object({
 
 export type HarborConfig = z.infer<typeof HarborConfigSchema>;
 
+function parseBootstrapServers(env: NodeJS.ProcessEnv) {
+  if (!env.HARBOR_BOOTSTRAP_SERVERS) {
+    return [];
+  }
+  try {
+    const parsed: unknown = JSON.parse(env.HARBOR_BOOTSTRAP_SERVERS);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    throw new Error('HARBOR_BOOTSTRAP_SERVERS must be valid JSON array');
+  }
+}
+
 export function loadConfigFromEnv(
   env: NodeJS.ProcessEnv = process.env,
 ): HarborConfig {
   const raw = {
-    listen: env.HARBOR_LISTEN ?? '0.0.0.0',
+    listen: env.HARBOR_LISTEN ?? '127.0.0.1',
     port: env.HARBOR_PORT ?? '8080',
     databaseUrl:
       env.DATABASE_URL ?? 'postgres://harbor:harbor@127.0.0.1:5433/harbor',
     allowedOrigins: env.HARBOR_ALLOWED_ORIGINS
       ? env.HARBOR_ALLOWED_ORIGINS.split(',').map((s) => s.trim())
-      : ['http://localhost:3000'],
+      : ['http://localhost:3000', 'http://127.0.0.1:3000'],
     allowedUpstreamOrigins: env.HARBOR_ALLOWED_UPSTREAM_ORIGINS
       ? env.HARBOR_ALLOWED_UPSTREAM_ORIGINS.split(',').map((s) => s.trim())
       : ['http://fixtures:8090', 'http://127.0.0.1:8090', 'http://localhost:8090'],
     masterKeyPath: env.HARBOR_MASTER_KEY_PATH,
+    servers: parseBootstrapServers(env),
     telemetry: {
       capturePayloads: env.HARBOR_CAPTURE_PAYLOADS === 'true',
       retentionDays: env.HARBOR_RETENTION_DAYS

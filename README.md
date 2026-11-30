@@ -8,7 +8,7 @@ Self-hosted MCP gateway and observability platform. Harbor sits between AI clien
 
 ## Status
 
-Milestone 1 — **Foundation** is in progress. See [`IMPLEMENTATION.md`](./IMPLEMENTATION.md) and [`SPEC.md`](./SPEC.md).
+Milestone 2 — **Protocol core** is complete (local `/mcp` gateway over fixtures). Auth/policy is Milestone 3 — keep Harbor loopback-only. See [`IMPLEMENTATION.md`](./IMPLEMENTATION.md) and [`SPEC.md`](./SPEC.md).
 
 ## Quickstart (local)
 

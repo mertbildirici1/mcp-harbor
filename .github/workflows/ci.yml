@@ -38,21 +38,26 @@ jobs:
       - name: Install
         run: pnpm install --frozen-lockfile=false
 
+      - name: Build workspace packages
+        run: |
+          pnpm --filter @mcp-harbor/contracts build
+          pnpm --filter @mcp-harbor/config build
+          pnpm --filter @mcp-harbor/db build
+          pnpm --filter @mcp-harbor/test-utils build
+
       - name: Lint
         run: pnpm lint
 
       - name: Typecheck
         run: pnpm typecheck
 
-      - name: Unit tests
+      - name: Unit and integration tests
+        env:
+          DATABASE_URL: postgres://harbor:harbor@127.0.0.1:5432/harbor
         run: pnpm test
 
-      - name: Build packages and gateway
-        run: |
-          pnpm --filter @mcp-harbor/contracts build
-          pnpm --filter @mcp-harbor/config build
-          pnpm --filter @mcp-harbor/db build
-          pnpm --filter @mcp-harbor/gateway build
+      - name: Build gateway
+        run: pnpm --filter @mcp-harbor/gateway build
 
       - name: Migrate database
         env:
