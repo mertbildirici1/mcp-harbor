@@ -1,0 +1,49 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: light;
+  --harbor-navy: #0b1f33;
+  --harbor-teal: #1f8a7a;
+  --harbor-foam: #f3f7f6;
+}
+
+html,
+body {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--harbor-foam);
+  color: var(--harbor-navy);
+  font-family: 'Avenir Next', 'Segoe UI', 'Helvetica Neue', ui-sans-serif, system-ui, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+::selection {
+  background: rgba(31, 138, 122, 0.25);
+}
+
+.harbor-grid {
+  background-image:
+    linear-gradient(rgba(15, 48, 74, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(15, 48, 74, 0.05) 1px, transparent 1px);
+  background-size: 48px 48px;
+  mask-image: radial-gradient(circle at center, black 35%, transparent 80%);
+}
+
+.wave-band {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(31, 138, 122, 0.35) 20%,
+    rgba(215, 230, 226, 0.8) 50%,
+    rgba(31, 138, 122, 0.35) 80%,
+    transparent 100%
+  );
+}
