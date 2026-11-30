@@ -6,7 +6,7 @@ Works offline. No cloud or LLM required.
 
 ## Status
 
-Milestone 4: tool-call telemetry (traffic/metrics/SSE/health), plus Milestone 3 auth/policy control plane.
+Milestone 5: operator dashboard (overview, servers, tools, traffic, policies, playground, settings) on real APIs.
 
 Still loopback-only for normal use. See [`IMPLEMENTATION.md`](./IMPLEMENTATION.md).
 
@@ -26,6 +26,7 @@ make test
 | Auth   | `Authorization: Bearer <client-key>` |
 | Health | `http://127.0.0.1:8080/healthz`      |
 | UI     | `http://127.0.0.1:3000` (`make web`) |
+| Login  | `http://127.0.0.1:3000/login`        |
 
 Demo operator (when `HARBOR_DEMO_BOOTSTRAP=true`): `admin` / `harbor-dev-change-me`.
 

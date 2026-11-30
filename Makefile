@@ -68,6 +68,9 @@ test:
 	$(PNPM) test
 	$(PNPM) typecheck
 
+test-e2e:
+	$(PNPM) exec playwright test
+
 lint:
 	$(PNPM) lint
 

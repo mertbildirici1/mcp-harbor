@@ -8,8 +8,37 @@ Source of truth: `SPEC.md`.
 | 2 Protocol core      | Done        |
 | 3 Control / security | Done        |
 | 4 Telemetry          | Done        |
-| 5 Dashboard          | Not started |
+| 5 Dashboard          | Done        |
 | 6 Release            | Not started |
+
+## Milestone 5
+
+- Operator login + dashboard shell (sidebar, time range, live SSE, telemetry degradation banner)
+- Pages: Overview, Servers, Tools, Traffic, Policies/Keys, Playground, Settings
+- Same-origin `/api/*` rewrite proxy to gateway (`HARBOR_GATEWAY_URL`)
+- Real metrics/traffic only — empty states use em dashes / explicit empty copy
+- Playground confirms before invoke; uses selected client-key policy identity
+- Playwright journey under `tests/e2e` (`pnpm test:e2e` with demo stack running)
+
+### Tests
+
+`pnpm test` — unit/integration including web format helpers.  
+`pnpm test:e2e` — login → overview → playground → traffic (requires `make demo`, gateway, web).
+
+Gate: operator can complete the fixture journey in the UI against real APIs.
+
+### Manual
+
+```bash
+make demo && make gateway & make web
+# http://127.0.0.1:3000/login  admin / harbor-dev-change-me
+```
+
+### Notes / limits
+
+- Payload capture UI is read-only (capture still off by default)
+- Server soft-delete / full detail tabs are thinner than SPEC; discover + health covered
+- Playwright is not yet in CI (needs live gateway/web); run locally for the M5 gate
 
 ## Milestone 4
 
@@ -20,34 +49,3 @@ Source of truth: `SPEC.md`.
 - Authenticated SSE `/events` (invalidate + heartbeat)
 - Periodic upstream health checks; `/servers/:id/health`
 - Playground calls reuse the same router/policy path (`source: playground`)
-
-### Tests
-
-`pnpm test` — store/queue unit tests + fixture integration for success/denied latency and degradation.
-
-Gate: real calls appear with correct outcomes and latency; queue saturation increments dropped counter.
-
-### Manual
-
-```bash
-make demo && make gateway
-# MCP client → call tools
-# Operator session → GET /api/v1/traffic and /api/v1/metrics/overview
-```
-
-### Notes / limits
-
-- Telemetry store is in-process (best-effort; not durable compliance audit)
-- Payload capture remains off by default (no capture path yet beyond flag)
-- Dashboard UI for these APIs is Milestone 5
-
-## Milestone 3
-
-- Operator login/logout/me (Argon2id, HttpOnly session cookie, CSRF on mutations, login throttle)
-- Client keys (create once, hashed at rest, Bearer on `/mcp`)
-- Default-deny policies; deny overrides allow; enforced on list + call
-- Denied calls do **not** acquire upstream connections
-- Server create + discover; stdio command allowlist; upstream URL allowlist/SSRF checks
-- AES-256-GCM secret storage (master key file)
-- Audit log (safe metadata only)
-- Session ownership bound to client key; revoke key closes sessions

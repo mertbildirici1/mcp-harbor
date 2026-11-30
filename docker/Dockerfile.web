@@ -8,6 +8,8 @@ COPY apps/web ./apps/web
 RUN pnpm install --frozen-lockfile=false --filter @mcp-harbor/web...
 
 FROM deps AS build
+ARG HARBOR_GATEWAY_URL=http://gateway:8080
+ENV HARBOR_GATEWAY_URL=$HARBOR_GATEWAY_URL
 WORKDIR /app/apps/web
 RUN pnpm build
 

@@ -366,7 +366,16 @@ export async function registerManagementRoutes(
   app.get('/api/v1/audit', async (request, reply) => {
     const denied = await requireOperator(request, reply);
     if (denied) return denied;
-    return { events: deps.store.audit.slice(-200).reverse() };
+    return {
+      events: deps.store.audit
+        .slice(-200)
+        .reverse()
+        .map((event) => ({
+          ...event,
+          createdAt:
+            event.createdAt instanceof Date ? event.createdAt.toISOString() : event.createdAt,
+        })),
+    };
   });
 
   app.get('/api/v1/servers/:id/health', async (request, reply) => {

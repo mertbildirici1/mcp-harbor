@@ -98,8 +98,8 @@ export default function HomePage() {
               <div className="rounded-2xl bg-white/5 px-4 py-3">policy · telemetry · health</div>
             </div>
             <p className="mt-8 text-sm leading-relaxed text-harbor-mist/80">
-              Milestone 1 foundation is online: Compose stack, migrations, health endpoints, and
-              labeled fixture servers.
+              Operator dashboard, policy enforcement, and live traffic from real fixture calls — all
+              on loopback.
             </p>
           </div>
         </section>
@@ -127,7 +127,9 @@ export default function HomePage() {
           <p className="font-mono text-xs uppercase tracking-[0.22em] text-harbor-teal">
             Offline first
           </p>
-          <h2 className="mt-3 font-display text-3xl text-harbor-navy">Start in under five minutes</h2>
+          <h2 className="mt-3 font-display text-3xl text-harbor-navy">
+            Start in under five minutes
+          </h2>
           <p className="mt-3 max-w-2xl text-harbor-deep/75">
             No API keys, hosted databases, or LLM dependencies. After images and packages are
             installed, Harbor runs fully locally with deterministic fixtures.
@@ -143,7 +145,7 @@ make demo
 
         <footer className="mt-16 flex flex-col gap-2 border-t border-harbor-navy/10 pt-6 text-sm text-harbor-deep/60 sm:flex-row sm:items-center sm:justify-between">
           <p>Apache-2.0 · Self-hosted · Single-operator MVP</p>
-          <p className="font-mono text-xs uppercase tracking-[0.18em]">Milestone 1 · Foundation</p>
+          <p className="font-mono text-xs uppercase tracking-[0.18em]">Milestone 5 · Dashboard</p>
         </footer>
       </div>
     </main>
