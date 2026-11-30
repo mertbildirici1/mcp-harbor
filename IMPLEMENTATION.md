@@ -2,14 +2,44 @@
 
 Source of truth: `SPEC.md`.
 
-| Milestone | Status |
-|---|---|
-| 1 Foundation | Done |
-| 2 Protocol core | Done |
-| 3 Control / security | Done |
-| 4 Telemetry | Not started |
-| 5 Dashboard | Not started |
-| 6 Release | Not started |
+| Milestone            | Status      |
+| -------------------- | ----------- |
+| 1 Foundation         | Done        |
+| 2 Protocol core      | Done        |
+| 3 Control / security | Done        |
+| 4 Telemetry          | Done        |
+| 5 Dashboard          | Not started |
+| 6 Release            | Not started |
+
+## Milestone 4
+
+- Terminal tool-call events (success/denied/invalid/timeout/cancelled/upstream/tool_error)
+- Bounded in-memory queue (10k) with batch flush; drop counter + degradation flag
+- Retention sweep from config `telemetry.retentionDays`
+- Traffic + metrics APIs (`/traffic`, `/metrics/overview|timeseries|tools`)
+- Authenticated SSE `/events` (invalidate + heartbeat)
+- Periodic upstream health checks; `/servers/:id/health`
+- Playground calls reuse the same router/policy path (`source: playground`)
+
+### Tests
+
+`pnpm test` — store/queue unit tests + fixture integration for success/denied latency and degradation.
+
+Gate: real calls appear with correct outcomes and latency; queue saturation increments dropped counter.
+
+### Manual
+
+```bash
+make demo && make gateway
+# MCP client → call tools
+# Operator session → GET /api/v1/traffic and /api/v1/metrics/overview
+```
+
+### Notes / limits
+
+- Telemetry store is in-process (best-effort; not durable compliance audit)
+- Payload capture remains off by default (no capture path yet beyond flag)
+- Dashboard UI for these APIs is Milestone 5
 
 ## Milestone 3
 
@@ -21,23 +51,3 @@ Source of truth: `SPEC.md`.
 - AES-256-GCM secret storage (master key file)
 - Audit log (safe metadata only)
 - Session ownership bound to client key; revoke key closes sessions
-
-### Tests
-
-`pnpm test` — policy/unit/crypto/session tests + fixture integrations with Bearer keys.
-
-Gate: denied tool never increments upstream acquisition counter; secret round-trip + AAD; operator session revoke works.
-
-### Manual
-
-```bash
-make demo && make gateway
-# copy printed client key
-# MCP client → http://127.0.0.1:8080/mcp with Authorization: Bearer …
-```
-
-### Notes / limits
-
-- Security state is in-process memory (DB schema exists; durable sync still thin)
-- Traffic/metrics UI is Milestone 4–5
-- Change demo operator password; don’t expose beyond loopback without TLS + hardening

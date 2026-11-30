@@ -6,7 +6,7 @@ Works offline. No cloud or LLM required.
 
 ## Status
 
-Milestone 3: local `/mcp` with **client key auth**, default-deny policies, operator login, server/key/policy APIs, encrypted secrets.
+Milestone 4: tool-call telemetry (traffic/metrics/SSE/health), plus Milestone 3 auth/policy control plane.
 
 Still loopback-only for normal use. See [`IMPLEMENTATION.md`](./IMPLEMENTATION.md).
 
@@ -20,12 +20,12 @@ make gateway   # prints a demo client key once
 make test
 ```
 
-| | |
-|---|---|
-| MCP | `http://127.0.0.1:8080/mcp` |
-| Auth | `Authorization: Bearer <client-key>` |
-| Health | `http://127.0.0.1:8080/healthz` |
-| UI | `http://127.0.0.1:3000` (`make web`) |
+|        |                                      |
+| ------ | ------------------------------------ |
+| MCP    | `http://127.0.0.1:8080/mcp`          |
+| Auth   | `Authorization: Bearer <client-key>` |
+| Health | `http://127.0.0.1:8080/healthz`      |
+| UI     | `http://127.0.0.1:3000` (`make web`) |
 
 Demo operator (when `HARBOR_DEMO_BOOTSTRAP=true`): `admin` / `harbor-dev-change-me`.
 

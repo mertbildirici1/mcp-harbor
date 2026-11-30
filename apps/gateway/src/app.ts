@@ -13,6 +13,9 @@ import { SecurityStore } from './auth/store.js';
 import { loadMasterKey } from './crypto/secrets.js';
 import { registerManagementRoutes } from './management/routes.js';
 import { assertSafeUpstreamUrl } from './auth/ssrf.js';
+import { TelemetryStore } from './telemetry/store.js';
+import { TelemetryQueue } from './telemetry/queue.js';
+import { ServerHealthMonitor } from './telemetry/health.js';
 
 export interface HarborApp {
   app: FastifyInstance;
@@ -21,6 +24,8 @@ export interface HarborApp {
   upstreams: UpstreamConnectionManager;
   store: SecurityStore;
   router: ToolRouter;
+  telemetryStore: TelemetryStore;
+  telemetryQueue: TelemetryQueue;
   refresh: (serverFilter?: string[]) => Promise<{ ok: boolean; errors: string[] }>;
   shutdown: () => Promise<void>;
 }
@@ -33,7 +38,13 @@ export async function createHarborApp(
   const store = options?.store ?? new SecurityStore(masterKey);
   const registry = new ToolRegistry();
   const upstreams = new UpstreamConnectionManager(config.allowedUpstreamOrigins);
-  const router = new ToolRouter(registry, upstreams, config, store);
+  const telemetryStore = new TelemetryStore();
+  const telemetryQueue = new TelemetryQueue(telemetryStore, {
+    maxQueue: 10_000,
+    flushIntervalMs: 1_000,
+    flushBatchSize: 200,
+  });
+  const router = new ToolRouter(registry, upstreams, config, store, telemetryQueue);
   const sessions = new McpSessionManager(
     registry,
     router,
@@ -41,6 +52,12 @@ export async function createHarborApp(
     store,
     config.limits.maxSessions,
     config.allowedOrigins,
+  );
+  const healthMonitor = new ServerHealthMonitor(
+    registry,
+    telemetryStore,
+    config.allowedUpstreamOrigins,
+    30_000,
   );
 
   for (const bootstrap of config.servers) {
@@ -80,25 +97,50 @@ export async function createHarborApp(
     store,
     registry,
     sessions,
+    router,
+    telemetryStore,
+    telemetryQueue,
   });
 
   app.get('/', async () => ({
     name: 'MCP Harbor Gateway',
     version: '0.1.0',
     mcp: '/mcp',
-    milestone: 3,
+    milestone: 4,
     auth: 'Bearer client key required for /mcp',
   }));
+
+  const retentionMs = config.telemetry.retentionDays * 24 * 60 * 60 * 1000;
+  const retentionTimer = setInterval(() => {
+    telemetryStore.retain(retentionMs);
+  }, 60_000);
+  retentionTimer.unref?.();
+
+  healthMonitor.start();
 
   const refresh = async (serverFilter?: string[]) =>
     refreshRegistry(registry, config, serverFilter);
 
   const shutdown = async () => {
+    healthMonitor.stop();
+    clearInterval(retentionTimer);
+    await telemetryQueue.shutdown(2_000);
     await sessions.shutdown();
     await app.close();
   };
 
-  return { app, registry, sessions, upstreams, store, router, refresh, shutdown };
+  return {
+    app,
+    registry,
+    sessions,
+    upstreams,
+    store,
+    router,
+    telemetryStore,
+    telemetryQueue,
+    refresh,
+    shutdown,
+  };
 }
 
 /** Demo helper: create operator (optional), client key, allow-all for that key. */

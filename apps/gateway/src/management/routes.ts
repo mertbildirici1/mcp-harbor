@@ -10,6 +10,11 @@ import { assertAllowedStdioCommand, assertSafeUpstreamUrl } from '../auth/ssrf.j
 import type { ToolRegistry } from '../registry/registry.js';
 import { refreshRegistry } from '../registry/discover.js';
 import type { McpSessionManager } from '../mcp/sessions.js';
+import type { ToolRouter } from '../mcp/router.js';
+import type { TelemetryQueue } from '../telemetry/queue.js';
+import { registerTelemetryRoutes } from '../telemetry/routes.js';
+import { registerTelemetrySse } from '../telemetry/sse.js';
+import type { TelemetryStore } from '../telemetry/store.js';
 
 const SESSION_COOKIE = 'harbor_session';
 
@@ -33,6 +38,9 @@ export async function registerManagementRoutes(
     store: SecurityStore;
     registry: ToolRegistry;
     sessions: McpSessionManager;
+    router: ToolRouter;
+    telemetryStore: TelemetryStore;
+    telemetryQueue: TelemetryQueue;
     requireHttpsCookies?: boolean;
   },
 ): Promise<void> {
@@ -61,6 +69,17 @@ export async function registerManagementRoutes(
     return undefined;
   };
 
+  await registerTelemetryRoutes(app, {
+    store: deps.telemetryStore,
+    queue: deps.telemetryQueue,
+    requireOperator,
+  });
+  registerTelemetrySse(app, {
+    queue: deps.telemetryQueue,
+    store: deps.telemetryStore,
+    requireOperator,
+  });
+
   app.post('/api/v1/auth/login', async (request, reply) => {
     const body = z
       .object({ username: z.string().min(1), password: z.string().min(1) })
@@ -76,10 +95,7 @@ export async function registerManagementRoutes(
       return apiError(reply, 429, 'rate_limited', (error as Error).message);
     }
 
-    const operator = await deps.store.authenticateOperator(
-      body.data.username,
-      body.data.password,
-    );
+    const operator = await deps.store.authenticateOperator(body.data.username, body.data.password);
     if (!operator) {
       throttle.recordFailure(key);
       return apiError(reply, 401, 'invalid_credentials', 'Invalid username or password');
@@ -351,5 +367,74 @@ export async function registerManagementRoutes(
     const denied = await requireOperator(request, reply);
     if (denied) return denied;
     return { events: deps.store.audit.slice(-200).reverse() };
+  });
+
+  app.get('/api/v1/servers/:id/health', async (request, reply) => {
+    const denied = await requireOperator(request, reply);
+    if (denied) return denied;
+    const { id } = request.params as { id: string };
+    const server = deps.registry.listServers().find((entry) => entry.id === id);
+    if (!server) return apiError(reply, 404, 'not_found', 'Server not found');
+    const latest = deps.telemetryStore.latestHealthByServer().get(id) ?? null;
+    return {
+      serverId: id,
+      slug: server.slug,
+      latest: latest
+        ? {
+            id: latest.id,
+            checkedAt: latest.checkedAt.toISOString(),
+            status: latest.status,
+            latencyMs: latest.latencyMs,
+            sanitizedError: latest.sanitizedError,
+          }
+        : null,
+    };
+  });
+
+  app.get('/api/v1/settings', async (request, reply) => {
+    const denied = await requireOperator(request, reply);
+    if (denied) return denied;
+    return {
+      telemetry: deps.config.telemetry,
+      limits: deps.config.limits,
+      telemetryStatus: deps.telemetryStore.status(deps.telemetryQueue.depth),
+    };
+  });
+
+  app.post('/api/v1/playground/call', async (request, reply) => {
+    const denied = await requireOperator(request, reply);
+    if (denied) return denied;
+    const body = z
+      .object({
+        alias: z.string().min(1),
+        args: z.record(z.unknown()).optional(),
+        clientKeyId: z.string().uuid(),
+      })
+      .safeParse(request.body);
+    if (!body.success) return apiError(reply, 400, 'validation', body.error.message);
+
+    const key = [...deps.store.clientKeys.values()].find(
+      (entry) => entry.id === body.data.clientKeyId,
+    );
+    if (!key || key.revokedAt) {
+      return apiError(reply, 400, 'invalid_key', 'Client key not found or revoked');
+    }
+
+    const sessionId = `playground:${randomUUID()}`;
+    const controller = new AbortController();
+    try {
+      const result = await deps.router.callTool({
+        alias: body.data.alias,
+        args: body.data.args ?? {},
+        sessionId,
+        clientKeyId: key.id,
+        signal: controller.signal,
+        source: 'playground',
+      });
+      return { result };
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Playground call failed';
+      return apiError(reply, 400, 'playground_error', message);
+    }
   });
 }
