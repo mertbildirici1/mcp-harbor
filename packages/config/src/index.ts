@@ -1,0 +1,77 @@
+import { z } from 'zod';
+
+const ServerBootstrapSchema = z.object({
+  slug: z
+    .string()
+    .min(1)
+    .max(24)
+    .regex(/^[a-z0-9_]+$/),
+  transport: z.enum(['streamable-http', 'stdio']),
+  url: z.string().url().optional(),
+  command: z.string().optional(),
+  args: z.array(z.string()).optional(),
+  timeoutMs: z.number().int().positive().max(300_000).optional(),
+});
+
+export const HarborConfigSchema = z.object({
+  listen: z.string().default('0.0.0.0'),
+  port: z.coerce.number().int().min(1).max(65535).default(8080),
+  databaseUrl: z.string().min(1),
+  allowedOrigins: z.array(z.string().url()).default(['http://localhost:3000']),
+  allowedUpstreamOrigins: z.array(z.string()).default(['http://fixtures:8090', 'http://127.0.0.1:8090']),
+  masterKeyPath: z.string().optional(),
+  servers: z.array(ServerBootstrapSchema).default([]),
+  telemetry: z
+    .object({
+      capturePayloads: z.boolean().default(false),
+      retentionDays: z.number().int().min(1).max(90).default(7),
+      payloadRetentionHours: z.number().int().min(1).max(168).default(24),
+    })
+    .default({}),
+  limits: z
+    .object({
+      maxBodyBytes: z.number().int().positive().default(1_048_576),
+      maxSessions: z.number().int().positive().default(100),
+      maxConcurrentCalls: z.number().int().positive().default(100),
+      maxConcurrentCallsPerServer: z.number().int().positive().default(10),
+    })
+    .default({}),
+});
+
+export type HarborConfig = z.infer<typeof HarborConfigSchema>;
+
+export function loadConfigFromEnv(
+  env: NodeJS.ProcessEnv = process.env,
+): HarborConfig {
+  const raw = {
+    listen: env.HARBOR_LISTEN ?? '0.0.0.0',
+    port: env.HARBOR_PORT ?? '8080',
+    databaseUrl:
+      env.DATABASE_URL ?? 'postgres://harbor:harbor@127.0.0.1:5433/harbor',
+    allowedOrigins: env.HARBOR_ALLOWED_ORIGINS
+      ? env.HARBOR_ALLOWED_ORIGINS.split(',').map((s) => s.trim())
+      : ['http://localhost:3000'],
+    allowedUpstreamOrigins: env.HARBOR_ALLOWED_UPSTREAM_ORIGINS
+      ? env.HARBOR_ALLOWED_UPSTREAM_ORIGINS.split(',').map((s) => s.trim())
+      : ['http://fixtures:8090', 'http://127.0.0.1:8090', 'http://localhost:8090'],
+    masterKeyPath: env.HARBOR_MASTER_KEY_PATH,
+    telemetry: {
+      capturePayloads: env.HARBOR_CAPTURE_PAYLOADS === 'true',
+      retentionDays: env.HARBOR_RETENTION_DAYS
+        ? Number(env.HARBOR_RETENTION_DAYS)
+        : 7,
+      payloadRetentionHours: env.HARBOR_PAYLOAD_RETENTION_HOURS
+        ? Number(env.HARBOR_PAYLOAD_RETENTION_HOURS)
+        : 24,
+    },
+  };
+
+  const parsed = HarborConfigSchema.safeParse(raw);
+  if (!parsed.success) {
+    const messages = parsed.error.issues
+      .map((issue) => `${issue.path.join('.') || 'config'}: ${issue.message}`)
+      .join('; ');
+    throw new Error(`Invalid Harbor configuration: ${messages}`);
+  }
+  return parsed.data;
+}
