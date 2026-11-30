@@ -1,0 +1,111 @@
+services:
+  postgres:
+    image: postgres:16.6-alpine
+    environment:
+      POSTGRES_DB: harbor
+      POSTGRES_USER: harbor
+      POSTGRES_PASSWORD: harbor
+    volumes:
+      - harbor_pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U harbor -d harbor']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - harbor_internal
+      - harbor_edge
+    # Loopback-only for local host tooling. Host 5433 avoids clashes with other local Postgres.
+    # Remove publish entirely for locked-down deployments.
+    ports:
+      - '127.0.0.1:5433:5432'
+
+  migrate:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.gateway
+    command: ['pnpm', '--filter', '@mcp-harbor/db', 'migrate']
+    environment:
+      DATABASE_URL: postgres://harbor:harbor@postgres:5432/harbor
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - harbor_internal
+    restart: 'no'
+
+  gateway:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.gateway
+    environment:
+      DATABASE_URL: postgres://harbor:harbor@postgres:5432/harbor
+      HARBOR_LISTEN: 0.0.0.0
+      HARBOR_PORT: 8080
+      HARBOR_ALLOWED_ORIGINS: http://127.0.0.1:3000,http://localhost:3000
+      HARBOR_ALLOWED_UPSTREAM_ORIGINS: http://fixtures:8090,http://127.0.0.1:8090
+      LOG_LEVEL: info
+    ports:
+      - '127.0.0.1:8080:8080'
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:8080/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+    networks:
+      - harbor_internal
+      - harbor_edge
+
+  web:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.web
+    ports:
+      - '127.0.0.1:3000:3000'
+    depends_on:
+      - gateway
+    networks:
+      - harbor_edge
+
+  fixtures:
+    profiles: ['demo', 'fixtures']
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.fixtures
+    environment:
+      PORT: 8090
+    ports:
+      - '127.0.0.1:8090:8090'
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:8090/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+    networks:
+      - harbor_internal
+      - harbor_edge
+
+volumes:
+  harbor_pg:
+
+networks:
+  harbor_internal:
+    internal: true
+  harbor_edge:

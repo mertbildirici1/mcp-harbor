@@ -1,0 +1,63 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16.6-alpine
+        env:
+          POSTGRES_DB: harbor
+          POSTGRES_USER: harbor
+          POSTGRES_PASSWORD: harbor
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U harbor -d harbor"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    steps:
+      - uses: actions/checkout@v4.2.2
+
+      - uses: pnpm/action-setup@v4.0.0
+        with:
+          version: 9.15.0
+
+      - uses: actions/setup-node@v4.1.0
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile=false
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Unit tests
+        run: pnpm test
+
+      - name: Build packages and gateway
+        run: |
+          pnpm --filter @mcp-harbor/contracts build
+          pnpm --filter @mcp-harbor/config build
+          pnpm --filter @mcp-harbor/db build
+          pnpm --filter @mcp-harbor/gateway build
+
+      - name: Migrate database
+        env:
+          DATABASE_URL: postgres://harbor:harbor@127.0.0.1:5432/harbor
+        run: pnpm --filter @mcp-harbor/db migrate
+
+      - name: Build web
+        run: pnpm --filter @mcp-harbor/web build

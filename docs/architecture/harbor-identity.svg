@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="420" viewBox="0 0 1200 420" role="img" aria-label="MCP Harbor">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0B1F33"/>
+      <stop offset="55%" stop-color="#12304A"/>
+      <stop offset="100%" stop-color="#1F8A7A"/>
+    </linearGradient>
+    <linearGradient id="wave" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#1F8A7A" stop-opacity="0"/>
+      <stop offset="50%" stop-color="#D7E6E2" stop-opacity="0.85"/>
+      <stop offset="100%" stop-color="#1F8A7A" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="420" fill="url(#bg)"/>
+  <circle cx="980" cy="90" r="120" fill="#1F8A7A" opacity="0.18"/>
+  <circle cx="160" cy="320" r="90" fill="#D7E6E2" opacity="0.12"/>
+  <path d="M0 290 C 200 250, 400 330, 600 290 S 1000 250, 1200 300 L 1200 420 L 0 420 Z" fill="url(#wave)" opacity="0.35"/>
+  <text x="72" y="150" fill="#F3F7F6" font-family="Georgia, serif" font-size="72">MCP Harbor</text>
+  <text x="76" y="210" fill="#D7E6E2" font-family="Helvetica, Arial, sans-serif" font-size="28">One gateway. Complete visibility.</text>
+  <text x="76" y="268" fill="#A9C7C0" font-family="ui-monospace, monospace" font-size="16">SELF-HOSTED MCP GATEWAY · LOCAL TELEMETRY · NO CLOUD REQUIRED</text>
+</svg>

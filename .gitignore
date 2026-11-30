@@ -1,0 +1,13 @@
+node_modules/
+dist/
+.next/
+coverage/
+*.tsbuildinfo
+.env
+.env.local
+.DS_Store
+secrets/
+*.pem
+.turbo/
+playwright-report/
+test-results/
