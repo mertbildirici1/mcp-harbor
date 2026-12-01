@@ -16,11 +16,6 @@ function LoginForm() {
   const [busy, setBusy] = useState(false);
   const [checkingLocal, setCheckingLocal] = useState(true);
 
-  const nextPath = () => {
-    const next = params.get('next') || '/dashboard';
-    return next.startsWith('/') ? next : '/dashboard';
-  };
-
   useEffect(() => {
     let cancelled = false;
     void (async () => {
@@ -48,7 +43,8 @@ function LoginForm() {
         method: 'POST',
         json: { username, password },
       });
-      router.replace(nextPath());
+      const next = params.get('next') || '/dashboard';
+      router.replace(next.startsWith('/') ? next : '/dashboard');
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Login failed');
     } finally {
