@@ -6,7 +6,9 @@ import type { HarborConfig } from '@mcp-harbor/config';
 import type { SecurityStore } from '../auth/store.js';
 import { LoginThrottle } from '../auth/throttle.js';
 import { createCsrfToken, csrfCookieName, verifyCsrf } from '../auth/csrf.js';
+import { isLoopbackAddress } from '../auth/loopback.js';
 import { assertAllowedStdioCommand, assertSafeUpstreamUrl } from '../auth/ssrf.js';
+import { randomToken } from '../crypto/tokens.js';
 import type { ToolRegistry } from '../registry/registry.js';
 import { refreshRegistry } from '../registry/discover.js';
 import type { McpSessionManager } from '../mcp/sessions.js';
@@ -80,6 +82,60 @@ export async function registerManagementRoutes(
     requireOperator,
   });
 
+  const issueOperatorSession = async (
+    reply: FastifyReply,
+    operatorId: string,
+    username: string,
+    auditAction: string,
+  ) => {
+    const { token } = deps.store.createSession(operatorId);
+    const csrf = createCsrfToken();
+    reply.setCookie(SESSION_COOKIE, token, {
+      httpOnly: true,
+      sameSite: 'lax',
+      secure,
+      path: '/',
+    });
+    reply.setCookie(csrfCookieName(), csrf, {
+      httpOnly: false,
+      sameSite: 'lax',
+      secure,
+      path: '/',
+    });
+    deps.store.appendAudit({
+      operatorId,
+      action: auditAction,
+      targetType: 'operator',
+      targetId: operatorId,
+    });
+    return { id: operatorId, username, csrfToken: csrf };
+  };
+
+  const ensureLocalOperator = async () => {
+    const existing = [...deps.store.operators.values()].find(
+      (op) => op.username === 'local' || op.username === 'admin',
+    );
+    if (existing) return existing;
+    return deps.store.createOperator('local', randomToken(32));
+  };
+
+  app.get('/api/v1/auth/mode', async () => ({
+    localOpenUi: deps.config.localOpenUi,
+    passwordLogin: true,
+  }));
+
+  app.post('/api/v1/auth/local', async (request, reply) => {
+    if (!deps.config.localOpenUi) {
+      return apiError(reply, 403, 'local_ui_disabled', 'Local open UI is disabled');
+    }
+    if (!isLoopbackAddress(request.ip)) {
+      return apiError(reply, 403, 'loopback_only', 'Local open UI is limited to loopback clients');
+    }
+    const operator = await ensureLocalOperator();
+    const session = await issueOperatorSession(reply, operator.id, operator.username, 'auth.local');
+    return { mode: 'local' as const, ...session };
+  });
+
   app.post('/api/v1/auth/login', async (request, reply) => {
     const body = z
       .object({ username: z.string().min(1), password: z.string().min(1) })
@@ -102,27 +158,8 @@ export async function registerManagementRoutes(
     }
 
     throttle.recordSuccess(key);
-    const { token } = deps.store.createSession(operator.id);
-    const csrf = createCsrfToken();
-    reply.setCookie(SESSION_COOKIE, token, {
-      httpOnly: true,
-      sameSite: 'lax',
-      secure,
-      path: '/',
-    });
-    reply.setCookie(csrfCookieName(), csrf, {
-      httpOnly: false,
-      sameSite: 'lax',
-      secure,
-      path: '/',
-    });
-    deps.store.appendAudit({
-      operatorId: operator.id,
-      action: 'auth.login',
-      targetType: 'operator',
-      targetId: operator.id,
-    });
-    return { username: operator.username, csrfToken: csrf };
+    const session = await issueOperatorSession(reply, operator.id, operator.username, 'auth.login');
+    return { username: session.username, csrfToken: session.csrfToken };
   });
 
   app.post('/api/v1/auth/logout', async (request, reply) => {
@@ -406,6 +443,7 @@ export async function registerManagementRoutes(
     return {
       telemetry: deps.config.telemetry,
       limits: deps.config.limits,
+      localOpenUi: deps.config.localOpenUi,
       telemetryStatus: deps.telemetryStore.status(deps.telemetryQueue.depth),
     };
   });

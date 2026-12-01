@@ -13,8 +13,6 @@ const outDir = join(root, 'docs/screenshots');
 mkdirSync(outDir, { recursive: true });
 
 const base = process.env.HARBOR_WEB_URL ?? 'http://127.0.0.1:3000';
-const user = process.env.HARBOR_OPERATOR_USER ?? 'admin';
-const pass = process.env.HARBOR_OPERATOR_PASSWORD ?? 'harbor-dev-change-me';
 
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
@@ -27,10 +25,7 @@ async function shot(name, path) {
 }
 
 await shot('01-landing.png', '/');
-await page.goto(`${base}/login`);
-await page.getByLabel('Username').fill(user);
-await page.getByLabel('Password').fill(pass);
-await page.getByRole('button', { name: 'Sign in' }).click();
+await page.goto(`${base}/dashboard`);
 await page.getByRole('heading', { name: 'Overview' }).waitFor({ timeout: 20_000 });
 await page.screenshot({ path: join(outDir, '02-overview.png'), fullPage: true });
 console.log('wrote 02-overview.png');

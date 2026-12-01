@@ -2,8 +2,9 @@
 
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Suspense, useState, type FormEvent } from 'react';
+import { Suspense, useEffect, useState, type FormEvent } from 'react';
 import { api, ApiError } from '../../lib/api';
+import { ensureOperatorSession } from '../../lib/auth';
 import { Button, Field, inputClass } from '../../components/ui';
 
 function LoginForm() {
@@ -13,6 +14,30 @@ function LoginForm() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [checkingLocal, setCheckingLocal] = useState(true);
+
+  const nextPath = () => {
+    const next = params.get('next') || '/dashboard';
+    return next.startsWith('/') ? next : '/dashboard';
+  };
+
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      try {
+        await ensureOperatorSession();
+        if (!cancelled) {
+          const next = params.get('next') || '/dashboard';
+          router.replace(next.startsWith('/') ? next : '/dashboard');
+        }
+      } catch {
+        if (!cancelled) setCheckingLocal(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [params, router]);
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
@@ -23,13 +48,20 @@ function LoginForm() {
         method: 'POST',
         json: { username, password },
       });
-      const next = params.get('next') || '/dashboard';
-      router.replace(next.startsWith('/') ? next : '/dashboard');
+      router.replace(nextPath());
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Login failed');
     } finally {
       setBusy(false);
     }
+  }
+
+  if (checkingLocal) {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-harbor-foam text-harbor-deep/60">
+        Opening local dashboard…
+      </main>
+    );
   }
 
   return (
@@ -44,8 +76,8 @@ function LoginForm() {
         </p>
         <h1 className="mt-2 font-display text-3xl text-harbor-navy">Sign in to Harbor</h1>
         <p className="mt-2 text-sm text-harbor-deep/65">
-          Local session cookie. Demo bootstrap uses <code className="font-mono">admin</code> when
-          enabled.
+          Password login is for non-loopback or locked-down installs. On a default local bind, the
+          dashboard opens without a password.
         </p>
         <div className="mt-6 space-y-4">
           <Field label="Username">

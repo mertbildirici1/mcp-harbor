@@ -21,7 +21,8 @@ const ranges: TimeRange[] = ['15m', '1h', '24h', '7d'];
 
 export function DashboardShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
-  const { operator, loading, range, setRange, telemetry, logout, live, setLive } = useDashboard();
+  const { operator, loading, localMode, range, setRange, telemetry, logout, live, setLive } =
+    useDashboard();
 
   if (loading) {
     return (
@@ -67,10 +68,18 @@ export function DashboardShell({ children }: { children: ReactNode }) {
             })}
           </nav>
           <div className="mt-auto space-y-3 px-2 pt-8">
-            <p className="text-xs text-harbor-deep/55">Signed in as {operator.username}</p>
-            <Button variant="ghost" className="px-0" onClick={() => void logout()}>
-              Sign out
-            </Button>
+            <p className="text-xs text-harbor-deep/55">
+              {localMode ? 'Local open UI' : 'Signed in'} · {operator.username}
+            </p>
+            {!localMode ? (
+              <Button variant="ghost" className="px-0" onClick={() => void logout()}>
+                Sign out
+              </Button>
+            ) : (
+              <Link href="/" className="text-xs text-harbor-deep/55 hover:text-harbor-teal">
+                ← Landing
+              </Link>
+            )}
           </div>
         </aside>
 

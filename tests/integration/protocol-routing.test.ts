@@ -66,6 +66,7 @@ describe('protocol routing (integration)', () => {
         maxConcurrentCalls: 20,
         maxConcurrentCallsPerServer: 5,
       },
+    localOpenUi: true,
     } satisfies HarborConfig;
 
     harbor = await createHarborApp(config);

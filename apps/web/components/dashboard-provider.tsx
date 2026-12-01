@@ -11,11 +11,13 @@ import {
 } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { api, ApiError, type TimeRange } from '../lib/api';
+import { ensureOperatorSession } from '../lib/auth';
 import type { Operator, TelemetryStatus } from '../lib/types';
 
 interface DashboardContextValue {
   operator: Operator | null;
   loading: boolean;
+  localMode: boolean;
   range: TimeRange;
   setRange: (range: TimeRange) => void;
   telemetry: TelemetryStatus | null;
@@ -34,6 +36,7 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const [operator, setOperator] = useState<Operator | null>(null);
   const [loading, setLoading] = useState(true);
+  const [localMode, setLocalMode] = useState(true);
   const [range, setRange] = useState<TimeRange>('1h');
   const [telemetry, setTelemetry] = useState<TelemetryStatus | null>(null);
   const [live, setLive] = useState(true);
@@ -41,7 +44,9 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
 
   const refreshOperator = useCallback(async () => {
     try {
-      const me = await api<Operator>('/api/v1/auth/me');
+      const mode = await api<{ localOpenUi: boolean }>('/api/v1/auth/mode');
+      setLocalMode(mode.localOpenUi);
+      const me = await ensureOperatorSession();
       setOperator(me);
     } catch (error) {
       setOperator(null);
@@ -78,13 +83,18 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
   const logout = useCallback(async () => {
     await api('/api/v1/auth/logout', { method: 'POST', json: {} });
     setOperator(null);
+    if (localMode) {
+      router.replace('/');
+      return;
+    }
     router.replace('/login');
-  }, [router]);
+  }, [router, localMode]);
 
   const value = useMemo(
     () => ({
       operator,
       loading,
+      localMode,
       range,
       setRange,
       telemetry,
@@ -95,7 +105,7 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
       setLive,
       tick,
     }),
-    [operator, loading, range, telemetry, refreshOperator, logout, live, tick],
+    [operator, loading, localMode, range, telemetry, refreshOperator, logout, live, tick],
   );
 
   return <DashboardContext.Provider value={value}>{children}</DashboardContext.Provider>;

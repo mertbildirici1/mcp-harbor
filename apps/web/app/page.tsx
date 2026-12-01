@@ -48,7 +48,7 @@ export default function HomePage() {
               href="/dashboard"
               className="rounded-full border border-harbor-navy/15 bg-white/70 px-4 py-2 font-medium text-harbor-navy transition hover:border-harbor-teal/40 hover:text-harbor-teal"
             >
-              Open dashboard
+              Dashboard
             </Link>
           </nav>
         </header>

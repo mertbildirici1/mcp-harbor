@@ -19,6 +19,7 @@ interface SettingsPayload {
     maxConcurrentCallsPerServer: number;
   };
   telemetryStatus: TelemetryStatus;
+  localOpenUi?: boolean;
 }
 
 interface AuditEvent {
@@ -118,6 +119,10 @@ export default function SettingsPage() {
           <h2 className="font-display text-xl">Limits & health</h2>
           {settings ? (
             <dl className="mt-3 space-y-2 text-sm">
+              <div className="flex justify-between gap-3">
+                <dt>Local open UI</dt>
+                <dd>{settings.localOpenUi === false ? 'off' : 'on (loopback)'}</dd>
+              </div>
               <div className="flex justify-between gap-3">
                 <dt>Max body</dt>
                 <dd>{settings.limits.maxBodyBytes} bytes</dd>

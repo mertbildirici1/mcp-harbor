@@ -43,6 +43,7 @@ describe('policy deny (integration)', () => {
         maxConcurrentCalls: 10,
         maxConcurrentCallsPerServer: 5,
       },
+    localOpenUi: true,
     } satisfies HarborConfig;
 
     harbor = await createHarborApp(config);

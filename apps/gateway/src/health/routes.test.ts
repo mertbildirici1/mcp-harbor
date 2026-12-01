@@ -27,6 +27,7 @@ const baseConfig = {
     maxConcurrentCalls: 100,
     maxConcurrentCallsPerServer: 10,
   },
+  localOpenUi: true,
 } satisfies HarborConfig;
 
 describe('health routes', () => {

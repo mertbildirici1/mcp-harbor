@@ -18,6 +18,7 @@ See [`.env.example`](../../.env.example).
 | `HARBOR_ALLOWED_UPSTREAM_ORIGINS` | SSRF allowlist for HTTP upstreams                          |
 | `HARBOR_MASTER_KEY_PATH`          | AES key file for secret encryption                         |
 | `HARBOR_DEMO_BOOTSTRAP`           | Create demo operator + allow-all key (dev only)            |
+| `HARBOR_LOCAL_OPEN_UI`            | Passwordless dashboard for loopback (default on loopback)  |
 | `HARBOR_GATEWAY_URL`              | Web→gateway rewrite target (Docker: `http://gateway:8080`) |
 
 ## MCP client example

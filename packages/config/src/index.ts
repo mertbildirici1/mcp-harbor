@@ -18,8 +18,12 @@ export const HarborConfigSchema = z.object({
   port: z.coerce.number().int().min(1).max(65535).default(8080),
   databaseUrl: z.string().min(1),
   allowedOrigins: z.array(z.string().url()).default(['http://localhost:3000']),
-  allowedUpstreamOrigins: z.array(z.string()).default(['http://fixtures:8090', 'http://127.0.0.1:8090']),
+  allowedUpstreamOrigins: z
+    .array(z.string())
+    .default(['http://fixtures:8090', 'http://127.0.0.1:8090']),
   masterKeyPath: z.string().optional(),
+  /** Passwordless operator UI when the browser hits the gateway from loopback. */
+  localOpenUi: z.boolean().default(true),
   servers: z.array(ServerBootstrapSchema).default([]),
   telemetry: z
     .object({
@@ -52,14 +56,18 @@ function parseBootstrapServers(env: NodeJS.ProcessEnv) {
   }
 }
 
-export function loadConfigFromEnv(
-  env: NodeJS.ProcessEnv = process.env,
-): HarborConfig {
+function parseLocalOpenUi(env: NodeJS.ProcessEnv, listen: string): boolean {
+  if (env.HARBOR_LOCAL_OPEN_UI === 'true') return true;
+  if (env.HARBOR_LOCAL_OPEN_UI === 'false') return false;
+  return listen === '127.0.0.1' || listen === '::1' || listen === 'localhost';
+}
+
+export function loadConfigFromEnv(env: NodeJS.ProcessEnv = process.env): HarborConfig {
+  const listen = env.HARBOR_LISTEN ?? '127.0.0.1';
   const raw = {
-    listen: env.HARBOR_LISTEN ?? '127.0.0.1',
+    listen,
     port: env.HARBOR_PORT ?? '8080',
-    databaseUrl:
-      env.DATABASE_URL ?? 'postgres://harbor:harbor@127.0.0.1:5433/harbor',
+    databaseUrl: env.DATABASE_URL ?? 'postgres://harbor:harbor@127.0.0.1:5433/harbor',
     allowedOrigins: env.HARBOR_ALLOWED_ORIGINS
       ? env.HARBOR_ALLOWED_ORIGINS.split(',').map((s) => s.trim())
       : ['http://localhost:3000', 'http://127.0.0.1:3000'],
@@ -67,12 +75,11 @@ export function loadConfigFromEnv(
       ? env.HARBOR_ALLOWED_UPSTREAM_ORIGINS.split(',').map((s) => s.trim())
       : ['http://fixtures:8090', 'http://127.0.0.1:8090', 'http://localhost:8090'],
     masterKeyPath: env.HARBOR_MASTER_KEY_PATH,
+    localOpenUi: parseLocalOpenUi(env, listen),
     servers: parseBootstrapServers(env),
     telemetry: {
       capturePayloads: env.HARBOR_CAPTURE_PAYLOADS === 'true',
-      retentionDays: env.HARBOR_RETENTION_DAYS
-        ? Number(env.HARBOR_RETENTION_DAYS)
-        : 7,
+      retentionDays: env.HARBOR_RETENTION_DAYS ? Number(env.HARBOR_RETENTION_DAYS) : 7,
       payloadRetentionHours: env.HARBOR_PAYLOAD_RETENTION_HOURS
         ? Number(env.HARBOR_PAYLOAD_RETENTION_HOURS)
         : 24,

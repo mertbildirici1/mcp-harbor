@@ -3,14 +3,11 @@ import { expect, test } from '@playwright/test';
 /**
  * Requires local demo stack:
  *   make demo && make gateway & make web
- * Demo operator: admin / harbor-dev-change-me
+ * Default loopback install uses passwordless local open UI.
  */
 test.describe('Harbor dashboard journey', () => {
-  test('login, overview, playground, and traffic', async ({ page }) => {
-    await page.goto('/login');
-    await page.getByLabel('Username').fill('admin');
-    await page.getByLabel('Password').fill('harbor-dev-change-me');
-    await page.getByRole('button', { name: 'Sign in' }).click();
+  test('overview, playground, and traffic without login form', async ({ page }) => {
+    await page.goto('/dashboard');
     await expect(page.getByRole('heading', { name: 'Overview' })).toBeVisible({ timeout: 15_000 });
 
     await page.getByRole('link', { name: 'Servers' }).first().click();

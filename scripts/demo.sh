@@ -14,9 +14,9 @@ make demo
 echo
 echo "Next terminals:"
 echo "  make gateway   # prints demo client key once (HARBOR_DEMO_BOOTSTRAP=true)"
-echo "  make web       # http://127.0.0.1:3000/login"
+echo "  make web       # http://127.0.0.1:3000/dashboard"
 echo
-echo "Demo operator: admin / harbor-dev-change-me  (change immediately)"
+echo "Dashboard opens without a password on loopback (local open UI)."
 echo "MCP endpoint:  http://127.0.0.1:8080/mcp"
 echo "               Authorization: Bearer <printed-key>"
 echo
